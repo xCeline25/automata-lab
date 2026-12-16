@@ -1,5 +1,7 @@
 from backend.automata.dfa import DFA
+import json
 
+# Create the automaton
 automaton = DFA(
     states={"q0", "q1"},
     alphabet={"0", "1"},
@@ -13,15 +15,22 @@ automaton = DFA(
     final_states={"q0"}
 )
 
-words = ["101", "11", "", "111", "01"]
-
+# Interactive simulation
 while True:
     word = input("Enter a word (or exit): ")
 
     if word == "exit":
         break
 
-    if automaton.accepts(word):
+    result = automaton.simulate(word)
+
+    # Display the detailed simulation
+    print(json.dumps(result, indent=4))
+
+    # Display the acceptance result
+    if result["accepted"]:
         print("Accepted")
     else:
         print("Rejected")
+
+    print("-" * 40)

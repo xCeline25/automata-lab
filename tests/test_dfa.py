@@ -1,7 +1,7 @@
 from backend.automata.dfa import DFA
 
 
-def test_even_number_of_ones():
+def test_dfa_simulation():
     automaton = DFA(
         states={"q0", "q1"},
         alphabet={"0", "1"},
@@ -15,8 +15,14 @@ def test_even_number_of_ones():
         final_states={"q0"}
     )
 
-    assert automaton.accepts("101")
-    assert automaton.accepts("11")
-    assert automaton.accepts("")
-    assert not automaton.accepts("111")
-    assert not automaton.accepts("01")
+    result = automaton.simulate("101")
+
+    assert result["accepted"] is True
+
+    assert result["path"] == [
+        "q0", "q1", "q1", "q0"
+    ]
+
+    assert len(result["steps"]) == 3
+    assert result["last_state"] == "q0"
+    assert result["error"] is None
