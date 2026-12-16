@@ -156,3 +156,52 @@ class DFA:
             initial_state=self.initial_state,
             final_states=self.final_states & reachable
         )
+    
+    def is_complete(self):
+        for state in self.states:
+            for symbol in self.alphabet:
+                if (state, symbol) not in self.transitions:
+                    return False
+
+        return True
+    
+    def missing_transitions(self):
+        missing = []
+
+        for state in self.states:
+            for symbol in self.alphabet:
+                if (state, symbol) not in self.transitions:
+                    missing.append((state, symbol))
+
+        return missing
+
+    def complete(self):
+        new_states = self.states.copy()
+        new_transitions = self.transitions.copy()
+
+        missing = self.missing_transitions()
+
+        if missing:
+            # Create a unique sink state
+            sink = "sink"
+
+            while sink in new_states:
+                sink += "_"
+
+            new_states.add(sink)
+
+            # Add missing transitions
+            for state, symbol in missing:
+                new_transitions[(state, symbol)] = sink
+
+            # Add self-loops to the sink state
+            for symbol in self.alphabet:
+                new_transitions[(sink, symbol)] = sink
+
+        return DFA(
+            states=new_states,
+            alphabet=self.alphabet.copy(),
+            transitions=new_transitions,
+            initial_state=self.initial_state,
+            final_states=self.final_states.copy()
+        )

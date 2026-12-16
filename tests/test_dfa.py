@@ -120,3 +120,67 @@ def test_remove_unreachable_states():
     # Verify language preservation on sample words
     for word in ["", "a", "aa", "aaa", "aab", "bbb"]:
         assert automaton.accepts(word) == reduced.accepts(word)    
+
+
+def create_incomplete_dfa():
+    return DFA(
+        states={"q0", "q1"},
+        alphabet={"a", "b"},
+        transitions={
+            ("q0", "a"): "q1",
+            ("q1", "a"): "q1"
+        },
+        initial_state="q0",
+        final_states={"q1"}
+    )
+
+
+def test_is_complete():
+    automaton = create_incomplete_dfa()
+
+    assert automaton.is_complete() is False
+
+
+def test_missing_transitions():
+    automaton = create_incomplete_dfa()
+
+    assert set(automaton.missing_transitions()) == {
+        ("q0", "b"),
+        ("q1", "b")
+    }
+
+
+def test_complete_dfa():
+    automaton = create_incomplete_dfa()
+
+    completed = automaton.complete()
+
+    assert completed.is_complete() is True
+    assert completed.validate()["valid"] is True
+
+    assert len(completed.states) == 3
+    assert len(completed.transitions) == 6
+
+    assert "sink" in completed.states
+    assert "sink" not in completed.final_states
+
+    # Original automaton remains unchanged
+    assert automaton.is_complete() is False
+
+
+def test_language_preservation():
+    automaton = create_incomplete_dfa()
+    completed = automaton.complete()
+
+    words = ["", "a", "aa", "b", "ab", "ba", "aaa"]
+
+    for word in words:
+        assert automaton.accepts(word) == completed.accepts(word)
+
+
+def test_already_complete():
+    automaton = create_incomplete_dfa().complete()
+    completed = automaton.complete()
+
+    assert completed.states == automaton.states
+    assert completed.transitions == automaton.transitions        
