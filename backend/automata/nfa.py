@@ -1,3 +1,7 @@
+from collections import deque
+
+EPSILON = "ε"
+
 class NFA:
     def __init__(
         self,
@@ -28,16 +32,22 @@ class NFA:
         return next_states    
 
     def accepts(self, word):
-        current_states = {self.initial_state}
+        current_states = self.epsilon_closure(
+            {self.initial_state}
+        )
 
         for symbol in word:
 
             if symbol not in self.alphabet:
                 return False
 
-            current_states = self.move(
+            next_states = self.move(
                 current_states,
                 symbol
+            )
+
+            current_states = self.epsilon_closure(
+                next_states
             )
 
             if not current_states:
@@ -46,9 +56,11 @@ class NFA:
         return bool(
             current_states & self.final_states
         )
-
+    
     def simulate(self, word):
-        current_states = {self.initial_state}
+        current_states = self.epsilon_closure(
+            {self.initial_state}
+        )
 
         path = [sorted(current_states)]
         steps = []
@@ -64,14 +76,20 @@ class NFA:
                     "error": "Invalid symbol"
                 }
 
-            next_states = self.move(
+            moved_states = self.move(
                 current_states,
                 symbol
+            )
+
+            next_states = self.epsilon_closure(
+                moved_states
             )
 
             steps.append({
                 "from": sorted(current_states),
                 "symbol": symbol,
+                "move": sorted(moved_states),
+                "epsilon_closure": sorted(next_states),
                 "to": sorted(next_states)
             })
 
@@ -87,7 +105,7 @@ class NFA:
             "last_states": sorted(current_states),
             "error": None
         }
-
+    
     def validate(self):
         errors = []
 
@@ -108,8 +126,11 @@ class NFA:
             if source not in self.states:
                 errors.append(f"Unknown source state: {source}")
 
-            if symbol not in self.alphabet:
+            if symbol not in self.alphabet and symbol != EPSILON:
                 errors.append(f"Unknown symbol: {symbol}")
+
+            if EPSILON in self.alphabet or "" in self.alphabet:
+                errors.append("Epsilon cannot belong to the alphabet")    
 
             if not isinstance(destinations, set):
                 errors.append("Destinations must be a set")
@@ -125,3 +146,23 @@ class NFA:
             "valid": len(errors) == 0,
             "errors": errors
         }
+
+    def epsilon_closure(self, states):
+        closure = set(states)
+        queue = deque(states)
+
+        while queue:
+            current = queue.popleft()
+
+            destinations = self.transitions.get(
+                (current, EPSILON),
+                set()
+            )
+
+            for destination in destinations:
+
+                if destination not in closure:
+                    closure.add(destination)
+                    queue.append(destination)
+
+        return closure
