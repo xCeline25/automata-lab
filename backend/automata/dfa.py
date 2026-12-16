@@ -74,3 +74,41 @@ class DFA:
             "last_state": current,
             "error": None
         }
+    def validate(self):
+        
+        errors = []
+
+        # Check that the set of states is not empty
+        if not self.states:
+            errors.append("The set of states cannot be empty")
+
+        # Check the initial state
+        if self.initial_state not in self.states:
+            errors.append("Initial state does not exist")
+
+        # Check final states
+        if not self.final_states.issubset(self.states):
+            errors.append("Some final states do not exist")
+
+        # Check the alphabet
+        if "ε" in self.alphabet or "" in self.alphabet:
+            errors.append("Epsilon is not allowed in a DFA alphabet")
+
+        # Check transitions
+        for (source, symbol), destination in self.transitions.items():
+
+            if source not in self.states:
+                errors.append(f"Unknown source state: {source}")
+
+            if symbol not in self.alphabet:
+                errors.append(f"Unknown symbol: {symbol}")
+
+            if destination not in self.states:
+                errors.append(
+                    f"Unknown destination state: {destination}"
+                )
+
+        return {
+            "valid": len(errors) == 0,
+            "errors": errors
+        }

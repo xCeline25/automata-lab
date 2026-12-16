@@ -34,3 +34,16 @@ while True:
         print("Rejected")
 
     print("-" * 40)
+
+
+validation = automaton.validate()
+
+if not validation["valid"]:
+    print("Invalid automaton:")
+
+    for error in validation["errors"]:
+        print("-", error)
+
+    exit(1)
+
+print("Automaton successfully validated!")    
