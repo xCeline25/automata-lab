@@ -15,6 +15,13 @@ automaton = DFA(
 
 words = ["101", "11", "", "111", "01"]
 
-for word in words:
-    result = automaton.accepts(word)
-    print(f"Word: {word!r} -> {'Accepted' if result else 'Rejected'}")
+while True:
+    word = input("Enter a word (or exit): ")
+
+    if word == "exit":
+        break
+
+    if automaton.accepts(word):
+        print("Accepted")
+    else:
+        print("Rejected")
