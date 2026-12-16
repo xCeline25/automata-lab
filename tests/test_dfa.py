@@ -62,3 +62,61 @@ def test_invalid_dfa():
 
     assert result["valid"] is False
     assert len(result["errors"]) == 3   
+
+def create_dfa_with_unreachable_states():
+    return DFA(
+        states={"q0", "q1", "q2", "q3", "q4"},
+        alphabet={"a", "b"},
+        transitions={
+            ("q0", "a"): "q1",
+            ("q0", "b"): "q0",
+
+            ("q1", "a"): "q2",
+            ("q1", "b"): "q1",
+
+            ("q2", "a"): "q0",
+            ("q2", "b"): "q2",
+
+            ("q3", "a"): "q4",
+            ("q3", "b"): "q4",
+
+            ("q4", "a"): "q3",
+            ("q4", "b"): "q3"
+        },
+        initial_state="q0",
+        final_states={"q2", "q4"}
+    )
+
+
+def test_reachable_states():
+    automaton = create_dfa_with_unreachable_states()
+
+    assert automaton.reachable_states() == {
+        "q0", "q1", "q2"
+    }
+
+
+def test_unreachable_states():
+    automaton = create_dfa_with_unreachable_states()
+
+    assert automaton.unreachable_states() == {
+        "q3", "q4"
+    }
+
+
+def test_remove_unreachable_states():
+    automaton = create_dfa_with_unreachable_states()
+
+    reduced = automaton.remove_unreachable_states()
+
+    assert reduced.states == {"q0", "q1", "q2"}
+    assert reduced.final_states == {"q2"}
+    assert len(reduced.transitions) == 6
+    assert reduced.validate()["valid"] is True
+
+    # Verify that the original DFA is unchanged
+    assert len(automaton.states) == 5
+
+    # Verify language preservation on sample words
+    for word in ["", "a", "aa", "aaa", "aab", "bbb"]:
+        assert automaton.accepts(word) == reduced.accepts(word)    

@@ -1,3 +1,4 @@
+from collections import deque
 class DFA:
     def __init__(
         self,
@@ -75,7 +76,7 @@ class DFA:
             "error": None
         }
     def validate(self):
-        
+
         errors = []
 
         # Check that the set of states is not empty
@@ -112,3 +113,46 @@ class DFA:
             "valid": len(errors) == 0,
             "errors": errors
         }
+    
+    def reachable_states(self):
+        visited = {self.initial_state}
+        queue = deque([self.initial_state])
+
+        while queue:
+            current = queue.popleft()
+
+            for symbol in self.alphabet:
+                transition = (current, symbol)
+
+                if transition in self.transitions:
+                    next_state = self.transitions[transition]
+
+                    if next_state not in visited:
+                        visited.add(next_state)
+                        queue.append(next_state)
+
+        return visited
+    
+    def unreachable_states(self):
+        return self.states - self.reachable_states()
+
+    def remove_unreachable_states(self):
+        reachable = self.reachable_states()
+
+        new_transitions = {
+            (source, symbol): destination
+
+            for (source, symbol), destination
+            in self.transitions.items()
+
+            if source in reachable
+            and destination in reachable
+        }
+
+        return DFA(
+            states=reachable,
+            alphabet=self.alphabet.copy(),
+            transitions=new_transitions,
+            initial_state=self.initial_state,
+            final_states=self.final_states & reachable
+        )
