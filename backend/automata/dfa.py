@@ -205,3 +205,104 @@ class DFA:
             initial_state=self.initial_state,
             final_states=self.final_states.copy()
         )
+
+    def minimize(self):
+        # Step 1: Complete the DFA and remove unreachable states
+        dfa = self.complete().remove_unreachable_states()
+
+        # Step 2: Initial partition
+        partition = [
+            dfa.final_states.copy(),
+            dfa.states - dfa.final_states
+        ]
+
+        # Remove empty groups
+        partition = [
+            group for group in partition if group
+        ]
+
+        alphabet = sorted(dfa.alphabet)
+
+        # Step 3: Partition refinement
+        while True:
+
+            state_to_group = {
+                state: index
+                for index, group in enumerate(partition)
+                for state in group
+            }
+
+            new_partition = []
+
+            for group in partition:
+
+                signatures = {}
+
+                for state in group:
+
+                    signature = tuple(
+                        state_to_group[
+                            dfa.transitions[(state, symbol)]
+                        ]
+                        for symbol in alphabet
+                    )
+
+                    if signature not in signatures:
+                        signatures[signature] = set()
+
+                    signatures[signature].add(state)
+
+                new_partition.extend(
+                    signatures.values()
+                )
+
+            # Stop when the partition is stable
+            if len(new_partition) == len(partition):
+                partition = new_partition
+                break
+
+            partition = new_partition
+
+        # Step 4: Assign names to the new states
+        state_names = {}
+
+        for index, group in enumerate(partition):
+            for state in group:
+                state_names[state] = f"M{index}"
+
+        # Step 5: Build the minimized DFA
+        new_states = set(state_names.values())
+        new_transitions = {}
+
+        for group in partition:
+
+            representative = next(iter(group))
+
+            source = state_names[representative]
+
+            for symbol in alphabet:
+
+                destination = dfa.transitions[
+                    (representative, symbol)
+                ]
+
+                new_transitions[(source, symbol)] = (
+                    state_names[destination]
+                )
+
+        new_initial_state = state_names[
+            dfa.initial_state
+        ]
+
+        new_final_states = {
+            state_names[state]
+            for state in dfa.final_states
+        }
+
+        return DFA(
+            states=new_states,
+            alphabet=dfa.alphabet.copy(),
+            transitions=new_transitions,
+            initial_state=new_initial_state,
+            final_states=new_final_states
+        )
