@@ -1,4 +1,5 @@
 from collections import deque
+from .dfa import DFA
 
 EPSILON = "ε"
 
@@ -166,3 +167,57 @@ class NFA:
                     queue.append(destination)
 
         return closure
+
+    def determinize(self):
+        initial = frozenset(
+            self.epsilon_closure({self.initial_state})
+        )
+
+        state_names = {
+            initial: "D0"
+        }
+
+        queue = deque([initial])
+
+        dfa_transitions = {}
+        dfa_final_states = set()
+
+        while queue:
+            current = queue.popleft()
+
+            current_name = state_names[current]
+
+            # Check if the current state is final
+            if current & self.final_states:
+                dfa_final_states.add(current_name)
+
+            for symbol in sorted(self.alphabet):
+
+                moved = self.move(current, symbol)
+
+                destination = frozenset(
+                    self.epsilon_closure(moved)
+                )
+
+                # Discover a new subset
+                if destination not in state_names:
+
+                    state_names[destination] = (
+                        f"D{len(state_names)}"
+                    )
+
+                    queue.append(destination)
+
+                destination_name = state_names[destination]
+
+                dfa_transitions[
+                    (current_name, symbol)
+                ] = destination_name
+
+        return DFA(
+            states=set(state_names.values()),
+            alphabet=self.alphabet.copy(),
+            transitions=dfa_transitions,
+            initial_state="D0",
+            final_states=dfa_final_states
+        )
