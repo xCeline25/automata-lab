@@ -1,129 +1,47 @@
-CONCAT = "·"
-EPSILON = "ε"
-EMPTY = "∅"
+import pytest
 
-PRECEDENCE = {
-    "|": 1,
-    CONCAT: 2,
-    "*": 3
-}
+from backend.automata.regex_parser import (
+    add_concatenation,
+    to_postfix
+)
 
 
-def is_literal(token):
-    return (
-        token.isascii() and token.isalnum()
-    ) or token in {EPSILON, EMPTY}
+def test_concatenation():
+    assert add_concatenation("ab") == "a·b"
 
 
-def add_concatenation(regex):
-    result = []
+def test_complex_concatenation():
+    assert (
+        add_concatenation("(a|b)*abb")
+        == "(a|b)*·a·b·b"
+    )
 
-    for i, current in enumerate(regex):
 
-        result.append(current)
+@pytest.mark.parametrize("regex, expected", [
+    ("a", "a"),
+    ("ab", "ab·"),
+    ("a|b", "ab|"),
+    ("a*", "a*"),
+    ("a(b|c)", "abc|·"),
+    ("(a|b)*abb", "ab|*a·b·b·"),
+    ("a|bc*", "abc*·|"),
+    ("ε", "ε"),
+    ("∅", "∅")
+])
+def test_postfix(regex, expected):
+    assert to_postfix(regex) == expected
 
-        if i == len(regex) - 1:
-            continue
 
-        following = regex[i + 1]
-
-        can_end = (
-            is_literal(current)
-            or current in {")", "*"}
-        )
-
-        can_start = (
-            is_literal(following)
-            or following == "("
-        )
-
-        if can_end and can_start:
-            result.append(CONCAT)
-
-    return "".join(result)
-
-def to_postfix(regex):
-    regex = "".join(regex.split())
-
-    if not regex:
-        raise ValueError("Empty regular expression")
-
-    regex = add_concatenation(regex)
-
-    output = []
-    operators = []
-
-    expect_operand = True
-
-    for token in regex:
-
-        if is_literal(token):
-
-            if not expect_operand:
-                raise ValueError("Unexpected operand")
-
-            output.append(token)
-            expect_operand = False
-
-        elif token == "(":
-
-            if not expect_operand:
-                raise ValueError("Unexpected parenthesis")
-
-            operators.append(token)
-
-        elif token == ")":
-
-            if expect_operand:
-                raise ValueError("Missing operand")
-
-            while operators and operators[-1] != "(":
-                output.append(operators.pop())
-
-            if not operators:
-                raise ValueError("Unmatched parenthesis")
-
-            operators.pop()
-            expect_operand = False
-
-        elif token == "*":
-
-            if expect_operand:
-                raise ValueError("Missing operand before *")
-
-            output.append(token)
-
-        elif token in {"|", CONCAT}:
-
-            if expect_operand:
-                raise ValueError("Missing operand")
-
-            while (
-                operators
-                and operators[-1] != "("
-                and PRECEDENCE[operators[-1]]
-                    >= PRECEDENCE[token]
-            ):
-                output.append(operators.pop())
-
-            operators.append(token)
-            expect_operand = True
-
-        else:
-            raise ValueError(
-                f"Invalid character: {token}"
-            )
-
-    if expect_operand:
-        raise ValueError("Incomplete expression")
-
-    while operators:
-
-        operator = operators.pop()
-
-        if operator == "(":
-            raise ValueError("Unmatched parenthesis")
-
-        output.append(operator)
-
-    return "".join(output)
+@pytest.mark.parametrize("regex", [
+    "",
+    "a|",
+    "*a",
+    "(ab",
+    "ab)",
+    "a||b",
+    "()",
+    "a@b"
+])
+def test_invalid_regex(regex):
+    with pytest.raises(ValueError):
+        to_postfix(regex)
