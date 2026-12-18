@@ -306,3 +306,105 @@ class DFA:
             initial_state=new_initial_state,
             final_states=new_final_states
         )
+
+    def complement(self):
+        dfa = self.complete()
+
+        return DFA(
+            states=dfa.states.copy(),
+            alphabet=dfa.alphabet.copy(),
+            transitions=dfa.transitions.copy(),
+            initial_state=dfa.initial_state,
+            final_states=dfa.states - dfa.final_states
+        )
+
+    def product(self, other, condition):
+
+        if self.alphabet != other.alphabet:
+            raise ValueError(
+                "Automata must have the same alphabet"
+            )
+
+        a = self.complete()
+        b = other.complete()
+
+        initial = (
+            a.initial_state,
+            b.initial_state
+        )
+
+        state_names = {initial: "P0"}
+        queue = deque([initial])
+
+        transitions = {}
+        final_states = set()
+
+        while queue:
+
+            current = queue.popleft()
+
+            p, q = current
+
+            current_name = state_names[current]
+
+            # Determine if the product state is final
+            if condition(
+                p in a.final_states,
+                q in b.final_states
+            ):
+                final_states.add(current_name)
+
+            for symbol in sorted(a.alphabet):
+
+                destination = (
+                    a.transitions[(p, symbol)],
+                    b.transitions[(q, symbol)]
+                )
+
+                # Discover a new product state
+                if destination not in state_names:
+
+                    state_names[destination] = (
+                        f"P{len(state_names)}"
+                    )
+
+                    queue.append(destination)
+
+                transitions[(current_name, symbol)] = (
+                    state_names[destination]
+                )
+
+        return DFA(
+            states=set(state_names.values()),
+            alphabet=a.alphabet.copy(),
+            transitions=transitions,
+            initial_state="P0",
+            final_states=final_states
+        )
+
+    def union(self, other):
+        return self.product(
+            other,
+            lambda a, b: a or b
+        )
+
+
+    def intersection(self, other):
+        return self.product(
+            other,
+            lambda a, b: a and b
+        )
+
+
+    def difference(self, other):
+        return self.product(
+            other,
+            lambda a, b: a and not b
+        )
+
+
+    def symmetric_difference(self, other):
+        return self.product(
+            other,
+            lambda a, b: a != b
+        )
