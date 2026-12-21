@@ -40,7 +40,8 @@ class Thompson:
         self.transitions[key].add(destination)
 
         if symbol != EPSILON:
-            self.alphabet.add(symbol)    
+            self.alphabet.add(symbol)
+
 
     def literal(self, symbol):
 
@@ -55,7 +56,6 @@ class Thompson:
             )
 
         return Fragment(start, end)
-
 
     def concatenate(self, left, right):
 
@@ -178,3 +178,6 @@ class Thompson:
             initial_state=fragment.start,
             final_states={fragment.end}
         )
+
+def regex_to_nfa(regex):
+    return Thompson().build(regex)

@@ -14,7 +14,6 @@ def is_literal(token):
         token.isascii() and token.isalnum()
     ) or token in {EPSILON, EMPTY}
 
-
 def add_concatenation(regex):
     result = []
 
